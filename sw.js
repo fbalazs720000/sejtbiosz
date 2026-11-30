@@ -1,4 +1,4 @@
-const CACHE = "sejtbio-v18";
+const CACHE = "sejtbio-v19";
 const FILES = ["./","./index.html","./quiz.json","./manifest.webmanifest",
                "./icon-192.png","./icon-512.png","./apple-touch-icon.png","./favicon.png"];
 

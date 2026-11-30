@@ -288,6 +288,25 @@ body.centri .wrap{animation:centri 2.3s ease-in-out;transform-origin:50% 40vh}
 body.night .factpop{background:rgba(16,18,31,.9);border-color:rgba(177,75,255,.35)}
 body.zh .factpop{background:var(--card);border-color:#c9a24a}
 
+
+/* új anyag (2. ZH) panel */
+.newlec{border-radius:var(--radius);padding:14px;margin-bottom:12px;color:#fff;position:relative;overflow:hidden;
+  background:linear-gradient(135deg,#0f766e,#0e7490 60%,#1d4ed8);box-shadow:0 10px 26px -12px rgba(13,148,136,.8)}
+.newlec::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 40%,rgba(255,255,255,.12) 50%,transparent 60%);
+  transform:translateX(-120%);animation:nlsheen 6s ease-in-out infinite;pointer-events:none}
+@keyframes nlsheen{55%,100%{transform:translateX(120%)}}
+.newlec h3{margin:0;font-size:16px;display:flex;align-items:center;gap:7px}
+.newlec .tagnew{font-size:10.5px;font-weight:800;letter-spacing:.08em;background:#fff;color:#0f766e;border-radius:999px;padding:2px 7px}
+.newlec p{margin:6px 0 0;font-size:12.5px;color:#d7f2ef;line-height:1.45}
+.nlgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px;position:relative;z-index:1}
+.nlgrid button{border:1px solid rgba(255,255,255,.45);background:rgba(255,255,255,.1);color:#fff;border-radius:11px;
+  padding:11px 9px;font-size:13.5px;font-weight:650;cursor:pointer;line-height:1.25;text-align:left}
+.nlgrid button small{display:block;font-weight:400;opacity:.85;font-size:11px;margin-top:3px}
+.nlgrid button.wide{grid-column:1/3;background:#fff;color:#0f766e;border-color:#fff;text-align:center;font-size:14.5px}
+.nlgrid button:disabled{opacity:.4;cursor:default}
+body.night .newlec{background:linear-gradient(135deg,#1b0b3a,#2b0b52 55%,#0b2f4a);border:1px solid rgba(177,75,255,.5)}
+body.zh .newlec{background:linear-gradient(135deg,#14224f,#0d1736);border:1px solid #c9a24a}
+
 /* kritikus találat */
 .crit{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);
   font-size:30px;font-weight:900;color:var(--gold);text-shadow:0 0 18px var(--gold);
@@ -418,6 +437,12 @@ body.zh .factpop{background:var(--card);border-color:#c9a24a}
       <div class="zhbtns" id="zh-btns"></div>
       <div class="zhtip" id="zh-tip"></div>
     </div>
+  </div>
+
+  <div class="newlec" id="newlec" style="display:none">
+    <h3><span class="tagnew">ÚJ</span> 2. ZH anyaga: 11–12. előadás</h3>
+    <p id="nl-sub"></p>
+    <div class="nlgrid" id="nl-btns"></div>
   </div>
 
   <div class="nightcard" id="nightcard"><div class="nowl">🦉</div><div class="nbody"><b id="nc-title"></b><div class="nchips" id="nc-chips"></div><div class="nsub" id="nc-sub"></div></div></div>
@@ -1696,6 +1721,36 @@ const Facts = (function(){
   return {open, auto:function(p){ if(Math.random() < (p||0.4)) setTimeout(open, 900); }};
 })();
 
+
+/* ---------- 2. ZH (11-12. előadás) gyors indítók ---------- */
+const NEWLEC = ["11","12"];
+function newLecQs(lecs){ return Q.filter(q=>lecs.includes(String(q.l))); }
+function renderNewLec(){
+  const box = document.getElementById("newlec"); if(!box) return;
+  const all = newLecQs(NEWLEC);
+  if(!all.length){ box.style.display = "none"; return; }
+  box.style.display = "block";
+  const mas = all.filter(q=>mastered(q.n)).length;
+  const zhq = all.filter(q=>q.src === "zh");
+  document.getElementById("nl-sub").textContent =
+    all.length + " kérdés · ebből " + zhq.length + " korábbi ZH-ból · elsajátítva: " + mas + "/" + all.length;
+  const g = document.getElementById("nl-btns"); g.innerHTML = "";
+  function btn(html, list, cls){
+    const b = document.createElement("button");
+    b.innerHTML = html; if(cls) b.className = cls;
+    b.disabled = !list.length;
+    b.addEventListener("click", ()=>{ const l = list.slice(); shuffle(l); startRound(l, "normal"); });
+    g.appendChild(b);
+  }
+  const l11 = newLecQs(["11"]), l12 = newLecQs(["12"]);
+  btn("🧬 11. Replikáció,<br>sejtosztódás<small>" + l11.length + " kérdés</small>", l11);
+  btn("🔄 12. Sejtciklus és<br>szabályozása<small>" + l12.length + " kérdés</small>", l12);
+  btn("📝 Csak a korábbi ZH-kérdések<small>" + zhq.length + " kérdés a régi vizsgasorokból</small>", zhq);
+  const notYet = all.filter(q=>!mastered(q.n));
+  btn("🎯 Amit még nem tudok<small>" + notYet.length + " kérdés a 11–12-ből</small>", notYet);
+  btn("▶ Teljes 2. ZH anyag · " + all.length + " kérdés", all, "wide");
+}
+
 const lecBox = document.getElementById("lectures");
 function boot(){
   const allBtn = document.createElement("button");
@@ -1814,6 +1869,7 @@ function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=(Math.random()*(i+1)
 
 function refresh(){
   if(window.Extras) Extras.render();
+  renderNewLec();
   if(document.body.classList.contains("night")) Night.banner();
   const lv = levelOf(S.xp), into = S.xp % 500;
   document.getElementById("lvltxt").textContent = lv + ". szint";
