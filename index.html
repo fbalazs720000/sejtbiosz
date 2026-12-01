@@ -235,11 +235,29 @@ body.zh .qtext{font-family:Georgia,"Times New Roman",serif}
 .zhcard.warn .zhclock{color:#ffd37a}
 .zhcard.urgent{border-color:#ff6b6b;animation:zhpulse 2.4s ease-in-out infinite}
 .zhcard.urgent .zhclock{color:#ff9a9a}
+.zhclock.wide{font-size:25px;letter-spacing:.02em}
+.zhcard.final{border-color:#ff4d4d;animation:zhpulse 1.15s ease-in-out infinite}
+.zhcard.final .zhclock{color:#ff8d8d}
 @keyframes zhpulse{50%{box-shadow:0 0 30px -2px rgba(255,90,90,.65)}}
+.zhphase{text-align:center;font-size:12.5px;line-height:1.35;color:#e7d9a8;font-weight:650;margin:-2px 0 10px}
+.zhcard.warn .zhphase{color:#ffd37a}
+.zhcard.urgent .zhphase,.zhcard.final .zhphase{color:#ffb3b3}
+.zhdots{display:flex;gap:3px;margin-bottom:11px}
+.zhdots i{flex:1;height:5px;border-radius:99px;background:rgba(255,255,255,.13)}
+.zhdots i.past{background:rgba(201,162,74,.38)}
+.zhdots i.today{background:#fff;box-shadow:0 0 8px rgba(255,255,255,.55)}
+.zhdots i.zhday{background:#ff6b6b;box-shadow:0 0 9px rgba(255,107,107,.75)}
+.zhrow{margin-top:9px}
+.zhlab{display:flex;justify-content:space-between;gap:8px;font-size:11px;color:#b9c0dc;margin-bottom:4px}
+.zhlab b{color:#fff;font-weight:700}
+.zhlab .ok{color:#8fe3b4}
 .zhbar{height:9px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden;position:relative}
-.zhbar i{position:absolute;left:0;top:0;bottom:0;border-radius:99px}
+.zhbar i{position:absolute;left:0;top:0;bottom:0;border-radius:99px;transition:width .4s ease}
 .zhbar .s{background:rgba(201,162,74,.45)}.zhbar .m{background:#c9a24a}
-.zhnums{display:flex;justify-content:space-between;gap:6px;font-size:12px;color:#c9d0ea;margin-top:6px;flex-wrap:wrap}
+.zhbar .t{background:linear-gradient(90deg,#c9a24a,#ff7a59)}
+.zhbar .d{background:linear-gradient(90deg,#6fd3a0,#3fae7c)}
+.zhbar .d.full{background:linear-gradient(90deg,#8fe3b4,#2ecc71)}
+.zhnums{display:flex;justify-content:space-between;gap:6px;font-size:12px;color:#c9d0ea;margin-top:10px;flex-wrap:wrap}
 .zhnums b{color:#fff}
 .zhbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
 .zhbtns button{border:1px solid rgba(201,162,74,.6);background:rgba(255,255,255,.06);color:#f6efd8;border-radius:10px;padding:10px 8px;
@@ -431,8 +449,21 @@ body.zh .newlec{background:linear-gradient(135deg,#14224f,#0d1736);border:1px so
   <div class="zhcard" id="zhcard">
     <div class="zhhead"><div class="zhseal">ZH</div><div><b id="zh-title">Zárthelyi</b><small id="zh-sub"></small></div></div>
     <div class="zhclock" id="zh-clock">--:--:--</div>
+    <div class="zhphase" id="zh-phase"></div>
     <div id="zh-body">
-      <div class="zhbar"><i class="s" id="zh-sbar"></i><i class="m" id="zh-mbar"></i></div>
+      <div class="zhdots" id="zh-dots"></div>
+      <div class="zhrow">
+        <div class="zhlab"><span>Felkészülési idő</span><span id="zh-tlab"></span></div>
+        <div class="zhbar"><i class="t" id="zh-tbar"></i></div>
+      </div>
+      <div class="zhrow">
+        <div class="zhlab"><span>Anyag</span><span id="zh-mlab"></span></div>
+        <div class="zhbar"><i class="s" id="zh-sbar"></i><i class="m" id="zh-mbar"></i></div>
+      </div>
+      <div class="zhrow">
+        <div class="zhlab"><span id="zh-qname">Mai penzum</span><span id="zh-qlab"></span></div>
+        <div class="zhbar"><i class="d" id="zh-qbar"></i></div>
+      </div>
       <div class="zhnums" id="zh-nums"></div>
       <div class="zhbtns" id="zh-btns"></div>
       <div class="zhtip" id="zh-tip"></div>
@@ -1195,8 +1226,15 @@ function bossReady(l){
 function bossWon(l){ return (S.boss||[]).indexOf(String(l)) >= 0; }
 
 /* éjszakai műszak */
-const ZH_END = new Date(2026, 10, 25, 12, 0, 0).getTime();
+const ZH_END = new Date(2026, 11, 9, 14, 15, 0).getTime();   /* 2. ZH: dec. 9. szerda 14:15 */
+const ZH_FROM = new Date(2026, 10, 25, 12, 0, 0).getTime();  /* az 1. ZH vége – innen számol a felkészülési sáv */
 function zhActive(){ return Date.now() < ZH_END; }
+function zhTheme(){ const d = ZH_END - Date.now(); return d > 0 && d < 48*3600000; }
+function zhDayGap(){
+  const z = new Date(ZH_END); z.setHours(0,0,0,0);
+  const n = new Date(); n.setHours(0,0,0,0);
+  return Math.round((z - n)/86400000);
+}
 function isNight(){ const hr = new Date().getHours(); return hr >= 0 && hr < 4; }
 function localDay(d){ d = d || new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
 function nightStreak(incl){
@@ -1319,7 +1357,7 @@ const Night = (function(){
     const look = nightLook();
     document.body.classList.toggle("night", look);
     document.body.classList.toggle("realnight", isNight());
-    const zhOn = zhActive() && !look;
+    const zhOn = zhTheme() && !look;
     document.body.classList.toggle("zh", zhOn);
     const mt = document.querySelector('meta[name="theme-color"]'); if(mt) mt.setAttribute("content", look ? "#07080f" : (zhOn ? "#14224f" : "#0f1720"));
     if(look){ start(); banner(); } else stop();
@@ -1437,7 +1475,12 @@ const Extras = (function(){
     "Felidézni (kérdésre válaszolni) hatékonyabb, mint újraolvasni a jegyzetet.",
     "A ZH előtti éjszaka 7–8 óra alvás többet ér, mint még egy óra tanulás.",
     "Reggel: 15–20 perc a hibás kérdéseken, utána mehetsz és megoldod.",
-    "Ha elbizonytalanodsz: a „melyik a hamis” kérdéseknél minden állítást egyenként ellenőrizz."
+    "Ha elbizonytalanodsz: a „melyik a hamis” kérdéseknél minden állítást egyenként ellenőrizz.",
+    "Napi 20–30 perc egy héten át többet ad, mint egy 4 órás roham az utolsó este.",
+    "Egy témát akkor tudsz, ha a saját szavaddal el tudod mondani – nem akkor, ha felismered a helyes választ.",
+    "Váltogasd a témákat egy körön belül: a kevert gyakorlás jobban rögzít, mint a blokkos.",
+    "Amit ma elsajátítasz, azt 2-3 nap múlva nézd át újra – akkor ragad be igazán.",
+    "A 11–12. előadás friss anyag: ott a legnagyobb a hozam, mert még nincs semmi beégve."
   ];
   const qOpen = () => document.getElementById("quiz").style.display === "flex";
   function bonusXP(n){ S.xp += n; if(qOpen()) sXP += n; }
@@ -1445,9 +1488,69 @@ const Extras = (function(){
 
   /* --- ZH kártya --- */
   const T = () => ZH_END - Date.now();
+  const p2 = n => String(n).padStart(2,"0");
   function fmt(ms){
-    const t = Math.max(0, Math.floor(ms/1000)), h = Math.floor(t/3600), m = Math.floor(t%3600/60), s = t%60;
-    return String(h).padStart(2,"0")+":"+String(m).padStart(2,"0")+":"+String(s).padStart(2,"0");
+    const t = Math.max(0, Math.floor(ms/1000));
+    const d = Math.floor(t/86400), h = Math.floor(t%86400/3600), m = Math.floor(t%3600/60), s = t%60;
+    const c = p2(h)+":"+p2(m)+":"+p2(s);
+    return d > 0 ? d+" nap "+c : c;
+  }
+  function fmtMini(ms){
+    const t = Math.max(0, Math.floor(ms/1000));
+    const d = Math.floor(t/86400), h = Math.floor(t%86400/3600), m = Math.floor(t%3600/60), s = t%60;
+    return d > 0 ? d+"n "+p2(h)+":"+p2(m) : p2(h)+":"+p2(m)+":"+p2(s);
+  }
+  function fmtLeft(ms){
+    const t = Math.max(0, Math.floor(ms/60000));
+    const d = Math.floor(t/1440), h = Math.floor(t%1440/60), m = t%60;
+    if(d > 0) return d+" nap "+h+" óra";
+    if(h > 0) return h+" óra "+m+" perc";
+    return m+" perc";
+  }
+  const ZD = ["vasárnap","hétfő","kedd","szerda","csütörtök","péntek","szombat"];
+  const ZMO = ["jan.","febr.","márc.","ápr.","máj.","jún.","júl.","aug.","szept.","okt.","nov.","dec."];
+  function zhWhen(){
+    const z = new Date(ZH_END), g = zhDayGap(), hm = p2(z.getHours())+":"+p2(z.getMinutes());
+    if(g === 0) return "MA " + hm;
+    if(g === 1) return "holnap " + hm;
+    if(g === 2) return "holnapután " + hm;
+    return ZMO[z.getMonth()]+" "+z.getDate()+". "+ZD[z.getDay()]+" "+hm;
+  }
+  function phase(){
+    const h = T()/3600000, g = zhDayGap();
+    if(h < 3)    return {c:"final",  t:"Kevesebb mint 3 óra. Most már csak átfutás – semmi új anyag."};
+    if(g === 0)  return {c:"urgent", t:"MA van a ZH. Reggel 15 perc a hibás kérdéseken, aztán menj és vidd."};
+    if(g === 1)  return {c:"urgent", t:"Holnap a ZH. Ma ismétlés, aztán korán lefekvés – az alvás is tanulás."};
+    if(g === 2)  return {c:"warn",   t:"Holnapután. A hibás és a még nem látott kérdések hozzák most a legtöbbet."};
+    if(g <= 4)   return {c:"warn",   t:g+" nap van hátra. Innen minden nap számít – a mai penzumot nyomd le."};
+    if(g <= 7)   return {c:"",       t:"Egy hét sincs hátra. Napi adagokkal ez kényelmesen kijön."};
+    return {c:"", t:"Van még időd – most érdemes az alapokat bevinni, hogy a végén csak ismételni kelljen."};
+  }
+  const QKEY = "sejtbio-zhbase";
+  function quota(){
+    const st = stats(), d = localDay();
+    if(!st.total) return {done:0, left:0, days:Math.max(1, zhDayGap()), target:0};
+    let b = null;
+    try{ b = JSON.parse(localStorage.getItem(QKEY) || "null"); }catch(e){}
+    if(!b || b.d !== d || b.m > st.mas){ b = {d:d, m:st.mas}; try{ localStorage.setItem(QKEY, JSON.stringify(b)); }catch(e){} }
+    const done = Math.max(0, st.mas - b.m), left = st.total - st.mas, days = Math.max(1, zhDayGap()), lastDay = zhDayGap() === 0;
+    /* elérhető napi adag: ne dobjon ki teljesíthetetlen számot, ha sok van hátra */
+    const target = left <= 0 ? 0 : (lastDay ? Math.min(25, left) : Math.min(60, Math.max(5, Math.ceil(left/days))));
+    return {done, left, days, target, lastDay};
+  }
+  function dots(){
+    const el = document.getElementById("zh-dots"); if(!el) return;
+    const a = new Date(ZH_FROM); a.setHours(12,0,0,0);
+    const b = new Date(ZH_END);  b.setHours(12,0,0,0);
+    const n = new Date();        n.setHours(12,0,0,0);
+    const total = Math.round((b-a)/86400000);
+    let h = "";
+    for(let i=0;i<=total;i++){
+      const d = new Date(a.getTime()+i*86400000), dd = d.getTime();
+      const cls = dd === b.getTime() ? "zhday" : (dd === n.getTime() ? "today" : (dd < n.getTime() ? "past" : ""));
+      h += '<i class="'+cls+'" title="'+(d.getMonth()+1)+'. '+d.getDate()+'."></i>';
+    }
+    el.innerHTML = h;
   }
   function stats(){
     let seen = 0, mas = 0;
@@ -1474,24 +1577,40 @@ const Extras = (function(){
     if(left <= -day){ el.classList.remove("on"); return; }
     el.classList.add("on");
     const body = document.getElementById("zh-body");
+    /* amíg a kérdésbank nem töltött be, nem számolunk (különben 0-ról indul a napi alapvonal) */
+    if(!Q.length){ body.style.display = "none"; tick(); return; }
     if(left <= 0){
-      el.classList.remove("warn","urgent");
+      el.classList.remove("warn","urgent","final");
       document.getElementById("zh-title").textContent = "A ZH lezajlott 🎓";
       document.getElementById("zh-sub").textContent = "Remélem jól sikerült!";
       document.getElementById("zh-clock").textContent = "Pihenj egyet – megérdemled.";
       document.getElementById("zh-clock").style.cssText = "font-size:15px;letter-spacing:0;font-family:inherit";
+      document.getElementById("zh-phase").textContent = "";
       body.style.display = "none"; return;
     }
     body.style.display = "";
     document.getElementById("zh-clock").style.cssText = "";
-    const st = stats();
-    document.getElementById("zh-title").textContent = "Zárthelyi: " + (localDay() === "2026-11-25" ? "ma" : "holnap") + " 12:00";
+    const st = stats(), q = quota();
+    document.getElementById("zh-title").textContent = "2. zárthelyi: " + zhWhen();
     document.getElementById("zh-sub").textContent = "Sejt molekuláris biológiája és genetikája I.";
+    dots();
+    const el2 = ZH_END - ZH_FROM, burn = Math.min(1, Math.max(0, (Date.now()-ZH_FROM)/el2));
+    document.getElementById("zh-tbar").style.width = (100*burn)+"%";
+    document.getElementById("zh-tlab").innerHTML = "<b>"+Math.round(100*burn)+"%</b> eltelt · még <b>"+fmtLeft(left)+"</b>";
     document.getElementById("zh-sbar").style.width = (100*st.seen/st.total)+"%";
     document.getElementById("zh-mbar").style.width = (100*st.mas/st.total)+"%";
+    document.getElementById("zh-mlab").innerHTML = "látott <b>"+st.seen+"</b> · elsajátított <b>"+st.mas+"</b> / "+st.total;
+    document.getElementById("zh-qname").textContent = q.lastDay ? "Utolsó átnézés" : "Mai penzum";
+    const qb = document.getElementById("zh-qbar"), full = q.target === 0 || q.done >= q.target;
+    qb.style.width = (q.target ? Math.min(100, 100*q.done/q.target) : 100)+"%";
+    qb.classList.toggle("full", full);
+    document.getElementById("zh-qlab").innerHTML = q.target === 0
+      ? '<span class="ok">🎉 az egész anyag elsajátítva</span>'
+      : (full ? '<span class="ok">✅ megvan: <b>'+q.done+'</b>/'+q.target+' kérdés</span>'
+              : "<b>"+q.done+"</b> / "+q.target+" kérdés" + (q.lastDay ? "" : " ma"));
     const mins = Math.round(((S.zhSec||{})[localDay()]||0)/60);
     document.getElementById("zh-nums").innerHTML =
-      "<span>látott <b>"+st.seen+"</b>/"+st.total+"</span><span>elsajátított <b>"+st.mas+"</b></span><span>ma fókusz: <b>"+mins+"</b> perc</span>";
+      "<span>ma fókusz: <b>"+mins+"</b> perc</span><span>hátralévő anyag: <b>"+q.left+"</b></span><span>hátralévő nap: <b>"+q.days+"</b></span>";
     // gombok
     const wrong = Q.filter(q=>{ const r = S.q[q.n]; return r && r.bad > 0 && !mastered(q.n); });
     const unseen = Q.filter(q=>{ const r = S.q[q.n]; return !r || (r.ok+r.bad) === 0; });
@@ -1515,11 +1634,13 @@ const Extras = (function(){
       if(document.body.classList.contains("zh")){ applyNight(); }
       return;
     }
-    const f = fmt(left);
-    const ck = document.getElementById("zh-clock"); if(ck) ck.textContent = f;
-    if(mini) mini.textContent = "ZH –" + f.slice(0,5);
+    const f = fmt(left), ck = document.getElementById("zh-clock");
+    if(ck){ ck.textContent = f; ck.classList.toggle("wide", f.length > 8); }
+    if(mini) mini.textContent = "ZH " + fmtMini(left);
+    const ph = phase(), pe = document.getElementById("zh-phase");
+    if(pe) pe.textContent = ph.t;
     const el = document.getElementById("zhcard");
-    if(el){ el.classList.toggle("urgent", left < 3*3600000); el.classList.toggle("warn", left >= 3*3600000 && left < 12*3600000); }
+    if(el){ ["warn","urgent","final"].forEach(c=>el.classList.toggle(c, ph.c === c)); }
   }
   setInterval(()=>{
     tick();
@@ -1566,6 +1687,20 @@ const Extras = (function(){
     if(sStreak === 42) egg("c42", 100, "42 jó válasz egymás után?! Ez már legenda. 🌌", confetti);
   }
   function afterAnswer(q, good){
+    if(good && zhActive()){
+      const k = "sejtbio-zhdone-" + localDay();
+      try{
+        if(!localStorage.getItem(k)){
+          const qd = quota();
+          if(qd.target > 0 && qd.done >= qd.target){
+            localStorage.setItem(k, "1"); bonusXP(25);
+            const g = zhDayGap();
+            toast("✅ Mai penzum letudva – " + qd.done + " kérdés elsajátítva ma. +25 XP\n" +
+              (g > 1 ? "Így " + g + " nap alatt kész az egész anyag." : "Hajrá, mindjárt ott vagy!"), 4600);
+          }
+        }
+      }catch(e){}
+    }
     if(q.n === 42) egg("q42", 42, "42 – az Élet, a Világegyetem és Minden kérdésére adott válasz. 🌌");
     const d = new Date(), h = d.getHours(), m = d.getMinutes();
     if(h === 11 && m === 11) egg("t1111", 11, "11:11 – kívánj valamit! 🌠");
@@ -1655,9 +1790,19 @@ const Extras = (function(){
   (function(){
     if(!zhActive()) return;
     const key = "sejtbio-zhgreet-" + localDay();
-    try{ if(localStorage.getItem(key)) return; localStorage.setItem(key,"1"); }catch(e){}
-    const zhDay = localDay() === "2026-11-25";
-    setTimeout(()=>toast(zhDay ? "🍀 Ma van a ZH! Reggel: 15 perc a hibás kérdéseken, aztán menj és nyerd meg." : "📚 Holnap 12:00 a ZH. Ma: ismétlés + korán lefekvés.", 5200), 1400);
+    try{ if(localStorage.getItem(key)) return; }catch(e){}
+    function fire(){
+      try{ if(localStorage.getItem(key)) return; localStorage.setItem(key,"1"); }catch(e){}
+      const g = zhDayGap(), qd = quota(), pen = qd.target ? " Mai penzum: " + qd.target + " kérdés." : " Az egész anyag elsajátítva – szép munka!";
+      let msg;
+      if(g === 0) msg = "🍀 MA 14:15 a ZH! Reggel 15 perc a hibás kérdéseken, aztán menj és vidd.";
+      else if(g === 1) msg = "📚 Holnap 14:15 a ZH. Ma ismétlés, aztán korán lefekvés.";
+      else if(g === 2) msg = "⏳ Holnapután 14:15 a ZH." + pen;
+      else msg = "📅 " + g + " nap a ZH-ig (dec. 9. 14:15)." + pen;
+      toast(msg, 5200);
+    }
+    /* megvárjuk a kérdésbankot, különben rossz penzumot írna ki */
+    (function wait(n){ if(Q.length) setTimeout(fire, 1200); else if(n < 60) setTimeout(()=>wait(n+1), 150); })(0);
   })();
   function rareList(){
     const el = document.getElementById("rarelist"); if(!el) return;
