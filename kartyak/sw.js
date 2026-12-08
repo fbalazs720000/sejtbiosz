@@ -1,4 +1,4 @@
-const CACHE = "kartyak-v1";
+const CACHE = "kartyak-v2";
 const FILES = ["./","./index.html","./cards.json","./manifest.webmanifest","./icon-192.png","./icon-512.png","./icon-maskable.png"];
 
 self.addEventListener("install", e=>{
