@@ -307,7 +307,7 @@ body.night .factpop{background:rgba(16,18,31,.9);border-color:rgba(177,75,255,.3
 body.zh .factpop{background:var(--card);border-color:#c9a24a}
 
 
-/* új anyag (2. ZH) panel */
+/* új anyag (11-12. előadás) panel */
 .newlec{border-radius:var(--radius);padding:14px;margin-bottom:12px;color:#fff;position:relative;overflow:hidden;
   background:linear-gradient(135deg,#0f766e,#0e7490 60%,#1d4ed8);box-shadow:0 10px 26px -12px rgba(13,148,136,.8)}
 .newlec::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 40%,rgba(255,255,255,.12) 50%,transparent 60%);
@@ -471,7 +471,7 @@ body.zh .newlec{background:linear-gradient(135deg,#14224f,#0d1736);border:1px so
   </div>
 
   <div class="newlec" id="newlec" style="display:none">
-    <h3><span class="tagnew">ÚJ</span> 2. ZH anyaga: 11–12. előadás</h3>
+    <h3><span class="tagnew">ÚJ</span> Legújabb anyag: 11–12. előadás</h3>
     <p id="nl-sub"></p>
     <div class="nlgrid" id="nl-btns"></div>
   </div>
@@ -1226,8 +1226,8 @@ function bossReady(l){
 function bossWon(l){ return (S.boss||[]).indexOf(String(l)) >= 0; }
 
 /* éjszakai műszak */
-const ZH_END = new Date(2026, 11, 9, 14, 15, 0).getTime();   /* 2. ZH: dec. 9. szerda 14:15 */
-const ZH_FROM = new Date(2026, 10, 25, 12, 0, 0).getTime();  /* az 1. ZH vége – innen számol a felkészülési sáv */
+const ZH_END = new Date(2026, 11, 16, 12, 15, 0).getTime();  /* B terv, mindent vagy semmit: dec. 16. szerda 12:15 */
+const ZH_FROM = new Date(2026, 11, 9, 14, 15, 0).getTime();   /* a 2. ZH vége – innen számol a felkészülési sáv */
 function zhActive(){ return Date.now() < ZH_END; }
 function zhTheme(){ const d = ZH_END - Date.now(); return d > 0 && d < 48*3600000; }
 function zhDayGap(){
@@ -1518,12 +1518,12 @@ const Extras = (function(){
   }
   function phase(){
     const h = T()/3600000, g = zhDayGap();
-    if(h < 3)    return {c:"final",  t:"Kevesebb mint 3 óra. Most már csak átfutás – semmi új anyag."};
-    if(g === 0)  return {c:"urgent", t:"MA van a ZH. Reggel 15 perc a hibás kérdéseken, aztán menj és vidd."};
-    if(g === 1)  return {c:"urgent", t:"Holnap a ZH. Ma ismétlés, aztán korán lefekvés – az alvás is tanulás."};
-    if(g === 2)  return {c:"warn",   t:"Holnapután. A hibás és a még nem látott kérdések hozzák most a legtöbbet."};
-    if(g <= 4)   return {c:"warn",   t:g+" nap van hátra. Innen minden nap számít – a mai penzumot nyomd le."};
-    if(g <= 7)   return {c:"",       t:"Egy hét sincs hátra. Napi adagokkal ez kényelmesen kijön."};
+    if(h < 3)    return {c:"final",  t:"Kevesebb mint 3 óra. Csak átfutás, semmi új – most már a fejedben kell lennie."};
+    if(g === 0)  return {c:"urgent", t:"MA 12:15 – mindent vagy semmit. Reggel a hibás kérdések, aztán menj és vidd."};
+    if(g === 1)  return {c:"urgent", t:"Holnap a B terv. Ma a teljes anyag átfutása, aztán korán lefekvés."};
+    if(g === 2)  return {c:"warn",   t:"Holnapután. Mindent vagy semmit – a hibás és a még nem látott kérdések a legfontosabbak."};
+    if(g <= 4)   return {c:"warn",   t:"Ma is beleértve "+g+" napod van. Mindent vagy semmit – a teljes anyag számít, nem csak a 11–12."};
+    if(g <= 7)   return {c:"",       t:"Ma is beleértve "+g+" napod van. Az egész anyagot át kell futni – napi penzummal kijön."};
     return {c:"", t:"Van még időd – most érdemes az alapokat bevinni, hogy a végén csak ismételni kelljen."};
   }
   const QKEY = "sejtbio-zhbase";
@@ -1591,8 +1591,8 @@ const Extras = (function(){
     body.style.display = "";
     document.getElementById("zh-clock").style.cssText = "";
     const st = stats(), q = quota();
-    document.getElementById("zh-title").textContent = "2. zárthelyi: " + zhWhen();
-    document.getElementById("zh-sub").textContent = "Sejt molekuláris biológiája és genetikája I.";
+    document.getElementById("zh-title").textContent = "B terv – mindent vagy semmit: " + zhWhen();
+    document.getElementById("zh-sub").textContent = "Sejt mol. biológiája és genetikája I. · teljes anyag, 1–12. előadás";
     dots();
     const el2 = ZH_END - ZH_FROM, burn = Math.min(1, Math.max(0, (Date.now()-ZH_FROM)/el2));
     document.getElementById("zh-tbar").style.width = (100*burn)+"%";
@@ -1794,11 +1794,15 @@ const Extras = (function(){
     function fire(){
       try{ if(localStorage.getItem(key)) return; localStorage.setItem(key,"1"); }catch(e){}
       const g = zhDayGap(), qd = quota(), pen = qd.target ? " Mai penzum: " + qd.target + " kérdés." : " Az egész anyag elsajátítva – szép munka!";
+      /* a dátum és az óra mindig a ZH_END-ből jön, hogy ne kelljen két helyen átírni */
+      const z = new Date(ZH_END);
+      const hm = p2(z.getHours()) + ":" + p2(z.getMinutes());
+      const dt = ZMO[z.getMonth()] + " " + z.getDate() + ". " + hm;
       let msg;
-      if(g === 0) msg = "🍀 MA 14:15 a ZH! Reggel 15 perc a hibás kérdéseken, aztán menj és vidd.";
-      else if(g === 1) msg = "📚 Holnap 14:15 a ZH. Ma ismétlés, aztán korán lefekvés.";
-      else if(g === 2) msg = "⏳ Holnapután 14:15 a ZH." + pen;
-      else msg = "📅 " + g + " nap a ZH-ig (dec. 9. 14:15)." + pen;
+      if(g === 0) msg = "🍀 MA " + hm + " – mindent vagy semmit! Reggel a hibás kérdések, aztán menj és vidd.";
+      else if(g === 1) msg = "📚 Holnap " + hm + " a B terv. Ma a teljes anyag átfutása, aztán korán lefekvés.";
+      else if(g === 2) msg = "⏳ Holnapután " + hm + " – mindent vagy semmit." + pen;
+      else msg = "📅 " + g + " nap a B tervig (" + dt + ")." + pen;
       toast(msg, 5200);
     }
     /* megvárjuk a kérdésbankot, különben rossz penzumot írna ki */
@@ -1867,7 +1871,7 @@ const Facts = (function(){
 })();
 
 
-/* ---------- 2. ZH (11-12. előadás) gyors indítók ---------- */
+/* ---------- 11-12. előadás gyors indítók ---------- */
 const NEWLEC = ["11","12"];
 function newLecQs(lecs){ return Q.filter(q=>lecs.includes(String(q.l))); }
 function renderNewLec(){
@@ -1893,7 +1897,7 @@ function renderNewLec(){
   btn("📝 Csak a korábbi ZH-kérdések<small>" + zhq.length + " kérdés a régi vizsgasorokból</small>", zhq);
   const notYet = all.filter(q=>!mastered(q.n));
   btn("🎯 Amit még nem tudok<small>" + notYet.length + " kérdés a 11–12-ből</small>", notYet);
-  btn("▶ Teljes 2. ZH anyag · " + all.length + " kérdés", all, "wide");
+  btn("▶ Teljes 11–12. anyag · " + all.length + " kérdés", all, "wide");
 }
 
 const lecBox = document.getElementById("lectures");
